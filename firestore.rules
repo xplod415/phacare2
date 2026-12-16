@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function okStr(arr, i, maxLen) {
+      return arr.size() <= i || (arr[i] is string && arr[i].size() <= maxLen);
+    }
+
+    // Rules cannot loop, so the first 20 items are each checked (callers cap size at <= 20)
+    function isValidStringListOf(arr, maxLen, maxItemLen) {
+      return arr is list && arr.size() <= maxLen && okStr(arr, 0, maxItemLen) && okStr(arr, 1, maxItemLen) && okStr(arr, 2, maxItemLen) && okStr(arr, 3, maxItemLen) && okStr(arr, 4, maxItemLen) && okStr(arr, 5, maxItemLen) && okStr(arr, 6, maxItemLen) && okStr(arr, 7, maxItemLen) && okStr(arr, 8, maxItemLen) && okStr(arr, 9, maxItemLen) && okStr(arr, 10, maxItemLen) && okStr(arr, 11, maxItemLen) && okStr(arr, 12, maxItemLen) && okStr(arr, 13, maxItemLen) && okStr(arr, 14, maxItemLen) && okStr(arr, 15, maxItemLen) && okStr(arr, 16, maxItemLen) && okStr(arr, 17, maxItemLen) && okStr(arr, 18, maxItemLen) && okStr(arr, 19, maxItemLen);
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return isValidStringListOf(arr, maxLen, 128);
+    }
+
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'favoriteCaregiverIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'favoriteCaregiverIds', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidStringList(data.favoriteCaregiverIds, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeniorProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'age', 'relationship', 'district', 'hearingNote',
+          'mobilityAid', 'chronicConditions', 'medicationsSummary', 'dietaryAlerts',
+          'emergencyContact', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'age', 'relationship', 'district', 'hearingNote',
+          'mobilityAid', 'chronicConditions', 'medicationsSummary', 'dietaryAlerts',
+          'emergencyContact', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.age is int && data.age >= 40 && data.age <= 120
+        && data.relationship is string && data.relationship.size() >= 1 && data.relationship.size() <= 40
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 60
+        && data.hearingNote is string && data.hearingNote.size() <= 160
+        && data.mobilityAid is string && data.mobilityAid.size() <= 80
+        && isValidStringListOf(data.chronicConditions, 10, 100)
+        && data.medicationsSummary is string && data.medicationsSummary.size() <= 240
+        && data.dietaryAlerts is string && data.dietaryAlerts.size() <= 160
+        && data.emergencyContact is string && data.emergencyContact.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCareBooking(data) {
+      return data.keys().hasAll([
+          'ownerId', 'seniorId', 'seniorName', 'hospitalId', 'hospitalName', 'hospitalType',
+          'department', 'serviceTier', 'caregiverId', 'caregiverName', 'appointmentDate',
+          'appointmentTime', 'estimatedWaitMins', 'estimatedTotalMins', 'estimatedPriceTHB',
+          'carpoolJoined', 'status', 'relayActive', 'relayCaregiverName', 'digitalCareNote',
+          'doctorNoteSummary', 'nextAppointmentDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'seniorId', 'seniorName', 'hospitalId', 'hospitalName', 'hospitalType',
+          'department', 'serviceTier', 'caregiverId', 'caregiverName', 'appointmentDate',
+          'appointmentTime', 'estimatedWaitMins', 'estimatedTotalMins', 'estimatedPriceTHB',
+          'carpoolJoined', 'status', 'relayActive', 'relayCaregiverName', 'digitalCareNote',
+          'doctorNoteSummary', 'nextAppointmentDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && isValidId(data.seniorId)
+        && data.seniorName is string && data.seniorName.size() >= 1 && data.seniorName.size() <= 80
+        && isValidId(data.hospitalId)
+        && data.hospitalName is string && data.hospitalName.size() >= 1 && data.hospitalName.size() <= 100
+        && data.hospitalType in ['public', 'private']
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.serviceTier in ['safe_dropoff', 'hospital_buddy', 'care_plus']
+        && isValidId(data.caregiverId)
+        && data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 80
+        && data.appointmentDate is string && data.appointmentDate.size() >= 8 && data.appointmentDate.size() <= 20
+        && data.appointmentTime is string && data.appointmentTime.size() >= 4 && data.appointmentTime.size() <= 10
+        && data.estimatedWaitMins is int && data.estimatedWaitMins >= 0 && data.estimatedWaitMins <= 600
+        && data.estimatedTotalMins is int && data.estimatedTotalMins >= 15 && data.estimatedTotalMins <= 900
+        && data.estimatedPriceTHB is int && data.estimatedPriceTHB >= 100 && data.estimatedPriceTHB <= 50000
+        && data.carpoolJoined is bool
+        && data.status in ['scheduled', 'en_route', 'screening', 'waiting_doctor', 'in_room', 'relay_handoff', 'completed']
+        && data.relayActive is bool
+        && data.relayCaregiverName is string && data.relayCaregiverName.size() <= 80
+        && data.digitalCareNote is string && data.digitalCareNote.size() <= 400
+        && data.doctorNoteSummary is string && data.doctorNoteSummary.size() <= 600
+        && data.nextAppointmentDate is string && data.nextAppointmentDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarpoolRide(data) {
+      return data.keys().hasAll([
+          'ownerId', 'district', 'hospitalName', 'rideDate', 'departureTime',
+          'baseFareTHB', 'maxSeats', 'seatsTaken', 'participantUids', 'isOpen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'district', 'hospitalName', 'rideDate', 'departureTime',
+          'baseFareTHB', 'maxSeats', 'seatsTaken', 'participantUids', 'isOpen',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() <= 128
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 60
+        && data.hospitalName is string && data.hospitalName.size() >= 1 && data.hospitalName.size() <= 100
+        && data.rideDate is string && data.rideDate.size() >= 8 && data.rideDate.size() <= 20
+        && data.departureTime is string && data.departureTime.size() >= 4 && data.departureTime.size() <= 10
+        && data.baseFareTHB is int && data.baseFareTHB >= 100 && data.baseFareTHB <= 10000
+        && data.maxSeats is int && data.maxSeats >= 2 && data.maxSeats <= 4
+        && data.seatsTaken is int && data.seatsTaken >= 1 && data.seatsTaken <= data.maxSeats
+        && isValidStringList(data.participantUids, 6)
+        && data.seatsTaken == data.participantUids.size()
+        && data.isOpen is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'favoriteCaregiverIds', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /seniors/{seniorId} {
+      allow get: if isValidId(seniorId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(seniorId) && isVerified()
+        && isValidSeniorProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(seniorId) && isVerified()
+        && isValidSeniorProfile(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'age', 'relationship', 'district', 'hearingNote',
+          'mobilityAid', 'chronicConditions', 'medicationsSummary',
+          'dietaryAlerts', 'emergencyContact', 'updatedAt'
+        ]);
+      allow delete: if isValidId(seniorId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(bookingId) && isVerified()
+        && isValidCareBooking(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId) && isVerified()
+        && isValidCareBooking(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'completed'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'digitalCareNote', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'relayActive', 'relayCaregiverName', 'digitalCareNote', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'doctorNoteSummary', 'nextAppointmentDate', 'updatedAt'])
+        );
+      allow delete: if isValidId(bookingId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /carpools/{carpoolId} {
+      allow get: if isValidId(carpoolId) && isSignedIn() && (existing().isOpen == true || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().isOpen == true;
+      allow create: if isValidId(carpoolId) && isVerified()
+        && isValidCarpoolRide(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(carpoolId) && isVerified()
+        && isValidCarpoolRide(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['seatsTaken', 'participantUids', 'isOpen', 'updatedAt']))
+          || (
+            existing().isOpen == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['seatsTaken', 'participantUids', 'updatedAt'])
+            && (request.auth.uid in incoming().participantUids || request.auth.uid in existing().participantUids)
+          )
+        );
+      allow delete: if isValidId(carpoolId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

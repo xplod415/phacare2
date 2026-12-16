@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Stores family member display name and bounded list of favorite caregiver IDs.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "favoriteCaregiverIds": { "type": "array", "description": "Bounded up to 20 caregiver IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "favoriteCaregiverIds", "createdAt", "updatedAt"]
+    },
+    "SeniorProfile": {
+      "title": "SeniorProfile",
+      "description": "Pre-visit briefing profile detailing senior mobility, sensory needs, and medical conditions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "integer" },
+        "relationship": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "hearingNote": { "type": "string", "maxLength": 160 },
+        "mobilityAid": { "type": "string", "maxLength": 80 },
+        "chronicConditions": { "type": "array" },
+        "medicationsSummary": { "type": "string", "maxLength": 240 },
+        "dietaryAlerts": { "type": "string", "maxLength": 160 },
+        "emergencyContact": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "age", "relationship", "district", "hearingNote", "mobilityAid", "chronicConditions", "medicationsSummary", "dietaryAlerts", "emergencyContact", "createdAt", "updatedAt"]
+    },
+    "CareBooking": {
+      "title": "CareBooking",
+      "description": "Hospital escort booking, time estimate, live journey status, relay shift state, and doctor note summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seniorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seniorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hospitalId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hospitalName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "hospitalType": { "type": "string", "enum": ["public", "private"] },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "serviceTier": { "type": "string", "enum": ["safe_dropoff", "hospital_buddy", "care_plus"] },
+        "caregiverId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caregiverName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "appointmentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "appointmentTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "estimatedWaitMins": { "type": "integer" },
+        "estimatedTotalMins": { "type": "integer" },
+        "estimatedPriceTHB": { "type": "integer" },
+        "carpoolJoined": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["scheduled", "en_route", "screening", "waiting_doctor", "in_room", "relay_handoff", "completed"] },
+        "relayActive": { "type": "boolean" },
+        "relayCaregiverName": { "type": "string", "maxLength": 80 },
+        "digitalCareNote": { "type": "string", "maxLength": 400 },
+        "doctorNoteSummary": { "type": "string", "maxLength": 600 },
+        "nextAppointmentDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "seniorId", "seniorName", "hospitalId", "hospitalName", "hospitalType", "department", "serviceTier", "caregiverId", "caregiverName", "appointmentDate", "appointmentTime", "estimatedWaitMins", "estimatedTotalMins", "estimatedPriceTHB", "carpoolJoined", "status", "relayActive", "relayCaregiverName", "digitalCareNote", "doctorNoteSummary", "nextAppointmentDate", "createdAt", "updatedAt"]
+    },
+    "CarpoolRide": {
+      "title": "CarpoolRide",
+      "description": "Public neighborhood carpool offer to a specific hospital on a specific date without PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "district": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "hospitalName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "rideDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "departureTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "baseFareTHB": { "type": "integer" },
+        "maxSeats": { "type": "integer" },
+        "seatsTaken": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "isOpen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "district", "hospitalName", "rideDate", "departureTime", "baseFareTHB", "maxSeats", "seatsTaken", "participantUids", "isOpen", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Private family user preferences and favorite caregiver IDs."
+    },
+    "/seniors/{seniorId}": {
+      "schema": { "$ref": "#/entities/SeniorProfile" },
+      "description": "Pre-visit briefing profiles owned by the family member."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/CareBooking" },
+      "description": "Hospital escort bookings, live status timeline, relay handoff notes, and doctor summary."
+    },
+    "/carpools/{carpoolId}": {
+      "schema": { "$ref": "#/entities/CarpoolRide" },
+      "description": "Neighborhood hospital carpool rides for shared cost reduction."
+    }
+  }
+}

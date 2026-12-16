@@ -1,0 +1,6 @@
+{
+  "name": "พาแคร์ (PhaCare)",
+  "description": "แพลตฟอร์มตัวกลางจัดการการพาผู้สูงอายุไปพบแพทย์แบบครบวงจร พร้อมระบบคาดการณ์เวลารอคอย การส่งต่อไม้ผลัด และสรุปคำวินิจฉัยแพทย์สำหรับครอบครัว",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
